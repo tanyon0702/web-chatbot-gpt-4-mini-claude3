@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <title>chatbot</title>
+    <link rel="stylesheet" href ="{{ url_for('static', filename='styles.css') }}">
+    <!--
+    liveserver用パス
+    <link rel="stylesheet" href="../static/style.css">
+    <link rel="shortcut icon" href="../static/favicon.ico" type="image/x-icon">
+    -->
+</head>
+<body>
+    
+
+
+    <div id="chat-log"></div>
+    <select id="model-select">
+        <option value="gpt">GPT-4o</option> 
+        <option value="claude">Claude 3</option>
+    </select>
+    <div id="input-area">
+        <textarea id="user-input" placeholder="メッセージを入力..."></textarea>
+        <button id="send-button" onclick="sendMessage()"></button>
+    </div>
+
+
+<script>
+    const chatLog = document.getElementById("chat-log");
+    const userInput = document.getElementById("user-input");
+    const modelSelect = document.getElementById("model-select");
+
+    userInput.addEventListener("keydown", function(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    userInput.addEventListener("input", function () {
+    this.style.height = "auto"; // 一旦リセット
+    this.style.height = this.scrollHeight + "px"; // 必要な分だけ伸ばす
+});
+
+function appendMessage(role, text) {
+    const bubble = document.createElement("div");
+    bubble.classList.add(role === "user" ? "user-bubble" : "assistant-bubble");
+    bubble.textContent = text;
+    chatLog.appendChild(bubble);
+    chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+        const model = modelSelect.value;
+        appendMessage("user", message);
+        userInput.value = "";
+
+        const loader = document.createElement("div");
+        loader.textContent = "・・・";
+        loader.style.color = "#888";
+        loader.style.fontStyle = "italic";
+        chatLog.appendChild(loader);
+        chatLog.scrollTop = chatLog.scrollHeight;
+
+        try {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message, model })
+            });
+            const data = await response.json();
+            loader.remove();
+            appendMessage("assistant", data.response);
+        } catch (err) {
+            loader.remove();
+            appendMessage("assistant", "（エラーが発生しました）");
+            console.error(err);
+        }
+    }
+
+    const menuButton = document.getElementById("menu-button");
+const menuDropdown = document.getElementById("menu-dropdown");
+
+menuButton.addEventListener("click", () => {
+    menuDropdown.classList.toggle("hidden");
+});
+
+</script>
+
+</body>
+</html>
